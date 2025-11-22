@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>민사인의 하루 — 행복 유형 테스트</title>
+
+<!-- 귀여운 폰트 -->
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Nanum+Gothic:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --card-bg: rgba(255,255,255,0.95);
+    --accent: #0b66a3;
+    --soft: #f0f8ff;
+    --round: 14px;
+  }
+
+  html,body{
+    height:100%;
+    margin:0;
+    font-family: "Nanum Gothic", "Jua", sans-serif;
+    background-color: #bfe3ff;
+    transition: background-image 0.5s ease, background-color 0.5s ease;
+    background-size: cover;
+    background-position: center;
+  }
+
+  .wrap{
+    min-height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:32px;
+    box-sizing:border-box;
+  }
+
+  .app {
+    width:100%;
+    max-width:1100px;
+    display:grid;
+    grid-template-columns: 1fr 320px;
+    gap:20px;
+    align-items:start;
+  }
+
+  /* left: screens, right: character card */
+  .panel {
+    background: var(--card-bg);
+    border-radius: var(--round);
+    padding:22px;
+    box-shadow: 0 8px 30px rgba(5,30,60,0.12);
+  }
+
+  .screen {
+    min-height:380px;
+  }
+
+  h1{
+    margin:0 0 10px 0;
+    color: var(--accent);
+    font-size:1.6rem;
+    letter-spacing: -0.5px;
+  }
+
+  p.lead {
+    margin: 8px 0 18px 0;
+    color:#333;
+  }
+
+  /* Name input */
+  .name-box input{
+    width:100%;
+    padding:12px 14px;
+    border-radius:10px;
+    border:2px solid #e2e8f0;
+    font-size:1.05rem;
+    box-sizing:border-box;
+  }
+
+  /* Character select */
+  .chars {
+    display:flex;
+    gap:12px;
+    justify-content:flex-start;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+
+  .chars .card {
+    width:120px;
+    cursor:pointer;
+    border-radius:12px;
+    padding:8px;
+    text-align:center;
+    transition: transform .18s ease, box-shadow .18s ease;
+    border:2px solid transparent;
+    background: #fff;
+  }
+  .chars .card img{ width:100%; border-radius:8px; display:block; }
+  .chars .card:hover{ transform: translateY(-6px); box-shadow: 0 10px 20px rgba(5,30,60,0.12); }
+  .chars .card.selected { border-color: var(--accent); box-shadow: 0 12px 28px rgba(6,90,160,0.12); }
+
+  /* Question area */
+  .question-area h2 { margin:0 0 12px 0; font-size:1.2rem; color:#073b6b; }
+  .options { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+   .option-wrapper 
+  {
+    position: relative;
+    display: inline-block;
+  }
+  .options button{
+    padding:10px 14px;
+    border-radius:10px;
+    border:2px solid #ddd;
+    background:white;
+    cursor:pointer;
+    font-size:1rem;
+    transition: transform .12s ease, background .12s ease;
+  }
+  .options button:hover{ transform: translateY(-4px); background:#f7fbff; border-color: #cfe8ff; }
+  .option-preview {
+    position: absolute;
+    top: -92px; /* 버튼 위로 뜨게 */
+    left: 50%;
+    transform: translateX(-50%);
+    width:120px;
+    height: auto;
+    border-radius:8px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+    background: rgba(255,255,255,0.95);
+    padding:6px;
+  }
+  .small { font-size:0.9rem; color:#555; margin-top:10px; }
+
+  /* right panel (character card) */
+  .char-card {
+    position:sticky;
+    top:30px;
+  }
+  .char-frame {
+    background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(250,250,255,0.9));
+    border-radius:12px;
+    padding:12px;
+    text-align:center;
+    box-shadow: 0 6px 18px rgba(5,30,60,0.06);
+  }
+  .char-frame img.char {
+    width:180px;
+    height:auto;
+    border-radius:12px;
+    display:block;
+    margin:0 auto 8px auto;
+    transition: transform .25s ease;
+  }
+  .char-frame img.action {
+    width:140px;
+    height:auto;
+    display:block;
+    margin:8px auto 0 auto;
+    transition: transform .25s ease, opacity .25s ease;
+  }
+
+   #right-action {
+    width:160px;
+    max-width:90%;
+    height:auto;
+    border-radius:10px;
+    display:block;
+    margin:8px auto;
+    opacity:0;
+    transform: translateY(-6px);
+    transition: opacity .18s ease, transform .18s ease;
+  }
+
+  .char-name { font-weight:700; color:#073b6b; margin-top:6px; }
+  .char-meta { font-size:0.9rem; color:#666; margin-top:6px; }
+
+  /* Result layout */
+  .result-detail { text-align:left; padding:8px 12px; line-height:1.5; color:#123; }
+  .badge { display:inline-block; padding:6px 10px; border-radius:999px; border:1px dashed #cfe8ff; color:#073b6b; margin-right:8px; }
+
+  /* footer actions */
+  .actions { margin-top:18px; display:flex; gap:10px; flex-wrap:wrap; }
+  .primary {
+    background:var(--accent);
+    color:white;
+    border:none;
+    padding:10px 14px;
+    border-radius:10px;
+    cursor:pointer;
+  }
+  .secondary {
+    background:white;
+    border:2px solid #e6eef8;
+    padding:10px 14px;
+    border-radius:10px;
+    cursor:pointer;
+  }
+
+  /* full-screen GIF overlay */
+  #gif-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: none; /* shown when playing gif fullscreen */
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+  }
+  #gif-overlay img {
+    max-width: 95%;
+    max-height: 95%;
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  
+  #gifOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+}
+
+  /* small screens */
+  @media (max-width:980px){
+    .app { grid-template-columns: 1fr; }
+    .char-frame img.char { width:140px; }
+    .char-frame img.action { width:110px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="app">
+
+    <!-- LEFT: main content -->
+    <div class="panel">
+      <!-- START SCREEN: name input -->
+      <div id="screen-name" class="screen">
+        <h1>🌸 민사인의 하루: 행복 유형 테스트</h1>
+        <p class="lead">이름을 알려주세요!</p>
+
+        <div class="name-box">
+          <input id="input-name" type="text" placeholder="이름을 입력하세요 (예:김민족)" />
+        </div>
+
+        <div style="margin-top:16px;">
+          <p class="small">다음 버튼을 누르면 캐릭터 선택 화면으로 넘어가요.</p>
+          <div class="actions">
+            <button class="primary" onclick="goToCharacter()">다음: 캐릭터 선택</button>
+            <button class="secondary" onclick="randomizeName()">랜덤 이름</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHARACTER SELECTION -->
+      <div id="screen-char" class="screen" style="display:none;">
+        <h1>캐릭터 선택</h1>
+        <p class="lead">원하는 캐릭터를 골라주세요. 선택한 캐릭터는 모든 화면에 표시됩니다.</p>
+
+        <div class="chars" id="char-list">
+          <!-- JS로 채움 -->
+        </div>
+
+        <div style="margin-top:16px;">
+          <div class="small">선택 후 다음을 눌러 퀴즈를 시작하세요.</div>
+          <div class="actions">
+            <button class="primary" onclick="startQuiz()">다음: 퀴즈 시작</button>
+            <button class="secondary" onclick="backToName()">이전: 이름 수정</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUIZ SCREEN -->
+      <div id="screen-quiz" class="screen" style="display:none;">
+        <h1 id="q-title">질문</h1>
+        <div class="question-area" id="question-area">
+          <!-- question content by JS -->
+        </div>
+
+        <div class="small" id="progress" style="margin-top:12px;"></div>
+
+        <div style="margin-top:12px;">
+          <div class="actions">
+            <button class="secondary" onclick="prevQuestion()" id="btn-prev" style="display:none">이전</button>
+            <button class="secondary" onclick="skipQuestion()" id="btn-skip">건너뛰기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESULT SCREEN -->
+      <div id="screen-result" class="screen" style="display:none;">
+        <h1>결과: 당신의 행복 유형</h1>
+        <div id="result-block" class="result-detail">
+          <!-- 채워짐 by JS -->
+        </div>
+
+        <div style="margin-top:12px;">
+          <div class="actions">
+            <button class="primary" onclick="restart()">다시 하기</button>
+            <button class="secondary" onclick="downloadSummary()">요약 저장 (텍스트 다운로드)</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: character card (항상 보임) -->
+    <aside class="panel char-card">
+      <div class="char-frame">
+        <div style="font-size:0.95rem; color:#056; text-align:left; margin-bottom:8px;">
+          <div style="font-weight:700;">플레이어</div>
+        </div>
+
+        <img id="right-char" class="char" src="char1.png" alt="캐릭터">
+
+        <div id="action-wrap" style="height:120px;">
+          <img id="right-action" class="action" src="" alt="" style="opacity:0;">
+        </div>
+
+        <div class="char-name" id="right-name">이름 없음</div>
+        <div class="char-meta" id="right-meta">선택된 캐릭터가 여기에 표시됩니다.</div>
+      </div>
+
+      <div style="height:16px"></div>
+
+      <div class="panel" style="padding:12px; margin-top:12px;">
+        <div style="font-weight:700; color:#073b6b; margin-bottom:8px;">Tip</div>
+        <div style="color:#234;">각 선택지에 응답하신 내용을 바탕으로 행복 추구 유형이 결과로 제시됩니다. </div>
+      </div>
+
+    </aside>
+
+  </div>
+</div>
+
+<!-- full-screen gif overlay -->
+<div id="gif-overlay"><img id="gif-overlay-img" src="" alt=""></div>
+
+<script>
+/* ----------------------------
+   설정: 캐릭터, 질문, 이미지 맵
+   ---------------------------- */
+
+/*
+ 이미지 파일 준비:
+ - 캐릭터: char1.png, char2.png, char3.png
+ - 행동 이미지(옵션마다): (아래 actionImages에 있는 파일명) 또는 자동생성된 이름(.gif)
+ - 배경 이미지: bg1.jpg ~ (질문마다 background로 지정)
+*/
+
+const SHOW_FULLSCREEN_DURATION_MS = 900; // 전체화면 GIF 재생(대기) 시간
+
+const CHARACTERS = [
+  {id:'char1', name:'남학생', file:'char1.png', desc:'YW'},
+  {id:'char2', name:'여학생1', file:'char2.png', desc:'SY'},
+  {id:'char3', name:'여학생2', file:'char3.png', desc:'JY'}
+];
+
+/* 질문들: 네가 요청한 모든 질문을 빠짐없이 넣음 */
+const QUESTIONS = [
+  { q: "기상송", options:["기상송을 듣고 일어난다","다시 잔다","못 듣는다"], background: 'sleep.gif' },
+  { q: "기상송을 못 들은 이후 알람을 듣고 다시 일어나며", options:["아 또 아침기야…","그래도 가는거 힘내자 잘 해볼까!"], background:'bg1.jpg' },
+
+  { q: "아침기 — 아침기를 가나요?", options:["아침기를 간다","아침기를 안간다"], background:'bg2.jpg' },
+  { q: "아침기 태도", options:["아침기를 재밌게 한다","너무너무 하기 싫어한다"], background:'bg2.jpg' },
+  { q: "아침기가 끝나고 나서...", options:["아 너무 피곤해 자야겠다..","오늘도 힘찬 하루를 시작할까?"], background:'bg2.jpg' },
+
+  { q: "아침시간 — 수업 전 행동", options:["수업 때 집중하기 위해 아침을 꼭 먹는다","잠이 부족하고 피곤하니까 아침에 더 잔다","안먹고 바로등교"], background:'bg3.jpg' },
+  { q: "밥 먹는 방식", options:["밥을 조용히 먹는다","친구들과 이야기를 하며 먹는다"], background:'bg3.jpg' },
+  { q: "주스가 나왔는데 좋아하는 주스가 없다", options:["다른 거라도 마신다","마시지 않는다"], background:'bg3.jpg' },
+  { q: "메뉴가 별로일 때", options:["그냥 먹거나 다른 것을 먹는다","안먹고 내려간다"], background:'bg3.jpg' },
+  { q: "밥을 먹고 나서..", options:["방에서 쉬거나 씻는다","공부를 한다"], background:'bg3.jpg' },
+
+  { q: "오전수업 — 애조 있는 날", options:["애조에 집중하고 열심히 참여한다","도움이 안돼! 그냥 잔다"], background:'bg4.jpg' },
+  { q: "수업이 너무 졸리고 재미가 없다", options:["그래도 수업이니까 열심히 듣는다","딴짓한다","잔다"], background:'bg4.jpg' },
+  { q: "점점 졸린다... 어떻게 하겠어?", options:["어떻게든 기를 쓰고 깨어 있는다","포기하고 잔다"], background:'bg4.jpg' },
+  { q: "발표를 해야 한다", options:["나 혼자 준비해서 말하는게 편해!!","여러명이 하는게 퀄이 더 좋을거야~"], background:'bg4.jpg' },
+
+  { q: "이곳저곳 이동 — 네잎클로버 발견!", options:["(기쁨) 네잎클로버 줍는다","그냥 지나친다","사진 찍는다"], background:'bg5.jpg' },
+  { q: "고양이 발견", options:["사진 찍어서 올린다","그냥 지나친다","공격한다"], background:'bg5.jpg' },
+  { q: "고양이가 나를 공격한다!", options:["튄다","진정시킨다","맞서싸운다"], background:'bg5.jpg' },
+  { q: "이동 스타일", options:["친구들과 이야기를 하며 이동한다","혼자 조용히 노래를 들으며 이동한다"], background:'bg5.jpg' },
+  { q: "길을 가다가 넘어졌다", options:["아 아프다..","아 개쪽팔려"], background:'bg5.jpg' },
+
+  { q: "점심밥 — 먹는 방식", options:["밥을 조용히 먹는다","친구들과 이야기를 하며 먹는다"], background:'bg6.jpg' },
+  { q: "점심시간 활용", options:["공부를 한다","체력을 보충하고 잔다","친구들과 떠들고 논다"], background:'bg6.jpg' },
+
+  { q: "오후수업 — 체육 수업 날", options:["점심을 먹고 졸음이 밀려올 때 잔다","참고 수업을 듣는다"], background:'bg7.jpg' },
+  { q: "체육복을 못 챙겨왔을 때", options:["그냥 그대로 입고 진행한다","기숙사에 다시 들어가서 갈아입고 온다"], background:'bg7.jpg' },
+
+  { q: "저녁밥 — 먹는 방식", options:["밥을 조용히 먹는다","친구들과 이야기를 하며 먹는다"], background:'bg8.jpg' },
+  { q: "맛있는 메뉴가 나왔을 때", options:["정말 맛있겠다!","맛있는 메뉴가 더 자주 나오면 좋겠다.."], background:'bg8.jpg' },
+
+  { q: "저녁시간", options:["저녁을 먹고 쉰다","면학에 간다","산책을 한다","운동을 한다"], background:'bg8.jpg' },
+
+  { q: "1자 — 공부 집중 문제", options:["친구한테 말을 건다","스스로 집중하라고 다그친다","잠깐 산책한다"], background:'bg9.jpg' },
+  { q: "1자 — 친한 선배가 부르면", options:["바로 달려간다","공부에 집중!"], background:'bg9.jpg' },
+
+  { q: "혼정", options:["사감 선생님의 말에 집중한다","친구들과 장난친다","혼자 조용하게 논다","잔다"], background:'bg10.jpg' },
+
+  { q: "혼끝 (혼자 끝난 후)", options:["혼끝 시간도 낭비하지 않고 공부한다","혼끝에는 친구들과 이야기하고 논다","샤워를 한다","혼자 쉰다"], background:'bg11.jpg' },
+  { q: "잼얘를 들었다! 바로 다른 친구들에게", options:["바로 다른 친구들에게 이야기하러 간다","나 혼자 알고 간직한다"], background:'bg11.jpg' },
+  { q: "혼빵이 다 사라졌다!", options:["선배들에게 적대적 감정을 품는다","혼자 체념한다"], background:'bg11.jpg' },
+
+  { q: "2자 시작 — 자습 태도", options:["자습시간에는 1순위는 공부!","혼끝에 놀던거 조금만 더 이어서.."], background:'bg12.jpg' },
+
+  { q: "3자 — 잠자기 전 친구와의 대화", options:["짜증난다","재밌게 함께 이야기 한다","자야 한다고 말하고 잔다"], background:'bg12.jpg' },
+
+  { q: "4자 — 밀린 공부", options:["밀린 공부를 잠을 줄이고 한다","지금 자고 나중에 한다"], background:'bg13.jpg' },
+  { q: "수행평가 준비를 끝내지 못했을 때", options:["일단 자고 내일의 나에게 맡긴다","끝까지 하고 잔다"], background:'bg13.jpg' },
+
+  { q: "다음날 — 오늘은 토요일이다. 오늘은 어떤 일들이 일어날까?", options:["무슨 일이 일어날까?"], background:'bg14.jpg' }
+];
+
+/* 옵션 텍스트 -> 행동 이미지 (캐릭터가 보여줄 동작)
+   (가능하면 여기 실제 파일명을 넣어놓고, 없으면 자동으로 <sanitized>.gif 를 시도함) */
+const actionImages = {
+  /* 예시(일부). 실제 GIF 파일명을 여기에 넣어주면 미리보기/전체화면에 사용됩니다. */
+  "기상송을 듣고 일어난다": "sleep.gif_" ,
+  "다시 잔다": "sleep.gif",
+  "못 듣는다": "deep_sleep.gif",
+  // 필요하면 더 채워 넣어 주세요.
+};
+
+/* 상태 저장 */
+let state = {
+  name:'',
+  charId:null,
+  currentQ:0,
+  picks: [], // array of {qIndex, optionText}
+  scores: { active:0, calm:0, social:0 } // 분류용 점수
+};
+
+/* ----------------------------
+   DOM 요소 참조 및 초기 렌더
+   ---------------------------- */
+const el = {
+  screenName: document.getElementById('screen-name'),
+  screenChar: document.getElementById('screen-char'),
+  screenQuiz: document.getElementById('screen-quiz'),
+  screenResult: document.getElementById('screen-result'),
+  charList: document.getElementById('char-list'),
+  qTitle: document.getElementById('q-title'),
+  questionArea: document.getElementById('question-area'),
+  progress: document.getElementById('progress'),
+  rightChar: document.getElementById('right-char'),
+  rightAction: document.getElementById('right-action'),
+  rightName: document.getElementById('right-name'),
+  rightMeta: document.getElementById('right-meta'),
+  resultBlock: document.getElementById('result-block'),
+  inputName: document.getElementById('input-name'),
+  btnPrev: document.getElementById('btn-prev'),
+  btnSkip: document.getElementById('btn-skip'),
+  gifOverlay: document.getElementById('gif-overlay'),
+  gifOverlayImg: document.getElementById('gif-overlay-img')
+};
+
+/* render character selection cards */
+function renderCharList(){
+  el.charList.innerHTML = '';
+  CHARACTERS.forEach(c=>{
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.dataset.id = c.id;
+    div.innerHTML = `<img src="${c.file}" alt="${c.name}"><div style="margin-top:6px;font-weight:700">${c.name}</div>
+                     <div style="font-size:0.85rem;color:#666">${c.desc}</div>`;
+    div.onclick = ()=> {
+      document.querySelectorAll('.chars .card').forEach(x=>x.classList.remove('selected'));
+      div.classList.add('selected');
+      state.charId = c.id;
+      updateRightPanel();
+    };
+    el.charList.appendChild(div);
+  });
+}
+
+/* 화면 전환 함수들 */
+function goToCharacter(){
+  const name = el.inputName.value.trim();
+  if(!name){ alert('이름을 입력해주세요'); el.inputName.focus(); return; }
+  state.name = name;
+  el.screenName.style.display = 'none';
+  el.screenChar.style.display = 'block';
+  renderCharList();
+  updateRightPanel();
+}
+
+function backToName(){
+  el.screenChar.style.display = 'none';
+  el.screenName.style.display = 'block';
+}
+
+function startQuiz(){
+  if(!state.charId){ alert('캐릭터를 선택해주세요.'); return; }
+  state.currentQ = 0;
+  state.picks = [];
+  state.scores = {active:0, calm:0, social:0};
+  el.screenChar.style.display = 'none';
+  el.screenQuiz.style.display = 'block';
+  showQuestion();
+  updateRightPanel();
+}
+
+/* helper to escape quotes for onclick string arg */
+function escapeForOnclick(s){
+  return s.replace(/'/g,"\\'").replace(/"/g,'&quot;');
+}
+/* helper to create safe id from option text */
+function encodeId(s){
+  return s.replace(/\s/g,'_').replace(/[^a-zA-Z0-9_\-]/g,'').slice(0,60);
+}
+
+/* helper to sanitize option text -> default gif filename when mapping missing */
+function defaultGifForOption(opt){
+  // make simple filename: remove special chars, replace spaces with underscores, add .gif
+  const name = opt.replace(/\s+/g,'_').replace(/[^a-zA-Z0-9_\-]/g,'');
+  return name + '.gif';
+}
+
+/* show preview above option on hover */
+function showPreview(opt){
+  const id = encodeId(opt);
+  const img = document.getElementById('preview-' + id);
+  if(!img) return;
+  const file = actionImages[opt] || defaultGifForOption(opt);
+  img.src = file;
+  img.style.opacity = 1;
+  img.style.transform = 'translateY(0)';
+}
+function hidePreview(opt){
+  const id = encodeId(opt);
+  const img = document.getElementById('preview-' + id);
+  if(!img) return;
+  img.style.opacity = 0;
+  img.style.transform = 'translateY(-6px)';
+}
+
+/* show fullscreen gif overlay for given option, then call callback */
+function showFullscreenGif(opt, callback){
+  const file = actionImages[opt] || defaultGifForOption(opt);
+  el.gifOverlayImg.src = file;
+  el.gifOverlay.style.display = 'flex';
+  // after the duration, hide and call callback
+  setTimeout(()=> {
+    el.gifOverlay.style.display = 'none';
+    el.gifOverlayImg.src = '';
+    if(typeof callback === 'function') callback();
+  }, SHOW_FULLSCREEN_DURATION_MS);
+}
+
+/* show question */
+function showQuestion(){
+  // end check
+  if(state.currentQ >= QUESTIONS.length){
+    finishQuiz();
+    return;
+  }
+
+  const qObj = QUESTIONS[state.currentQ];
+  // set background image (if exists)
+  if(qObj.background) document.body.style.backgroundImage = `url('${qObj.background}')`;
+  else document.body.style.backgroundImage = '';
+
+  el.qTitle.textContent = `Q${state.currentQ+1}. ${qObj.q}`;
+
+  // build options
+  let html = '';
+  html += `<div style="display:flex; align-items:center; gap:14px; margin-bottom:12px;">
+            <div style="flex:1;">
+              <div class="small">본인이 할 행동과 가장 유사한 것을 선택해 주세요.</div>
+            </div>
+           </div>`;
+
+  html += '<div class="options">';
+  qObj.options.forEach(opt=>{
+    const safeOpt = escapeForOnclick(opt);
+    const id = encodeId(opt);
+    // wrapper has inline mouse handlers that call global showPreview/hidePreview
+    html += `<div class="option-wrapper" onmouseenter="showPreview('${safeOpt}')" onmouseleave="hidePreview('${safeOpt}')">
+               <button onclick="chooseOptionWithOverlay('${safeOpt}')">${opt}</button>
+               <img class="option-preview" id="preview-${id}" src="" alt="">
+             </div>`;
+  });
+  html += '</div>';
+
+  // show previous button if not first
+  el.questionArea.innerHTML = html;
+  el.progress.textContent = `${state.currentQ+1} / ${QUESTIONS.length}`;
+
+  el.btnPrev.style.display = state.currentQ>0 ? 'inline-block' : 'none';
+}
+
+/* 기존 chooseOption 흐름을 유지하되, 클릭 시 '전체화면 GIF'를 재생한 뒤에 기존 로직 실행 */
+function chooseOptionWithOverlay(optEscaped){
+  // optEscaped may have HTML-escaped quotes; unescape simple entities for internal matching
+  const opt = optEscaped.replace(/&quot;/g,'"').replace(/\\'/g,"'");
+  // show fullscreen gif first, then proceed to original chooseOption logic
+  showFullscreenGif(opt, ()=> {
+    // proceed with original chooseOption behavior (we'll inline the original body here to avoid duplication)
+    chooseOptionContinue(opt);
+  });
+}
+
+/* 원래 chooseOption 로직을 분리한 함수 */
+function chooseOptionContinue(opt){
+  // record
+  state.picks.push({ qIndex: state.currentQ, option: opt });
+
+  // update scores heuristically:
+  const qIdx = state.currentQ;
+  const mapping = {
+    0: ['active','calm','calm'],
+    1: ['calm','social'],
+    2: ['calm','social','calm'],
+    3: ['social','calm','calm'],
+    4: ['calm','active','active'],
+    5: ['calm','social','calm'],
+    6: ['social','calm','social'],
+    7: ['social','calm','active']
+  };
+
+  let cat = null;
+  if(Array.isArray(mapping[qIdx])){
+    const optIndex = QUESTIONS[qIdx].options.indexOf(opt);
+    const mapped = mapping[qIdx][optIndex] || 'calm';
+    cat = mapped;
+  } else {
+    cat = 'calm';
+  }
+  if(cat==='active') state.scores.active++;
+  if(cat==='calm') state.scores.calm++;
+  if(cat==='social') state.scores.social++;
+
+  // show action image on right panel (persist)
+  showActionForOption(opt);
+
+  // advance
+  state.currentQ++;
+  setTimeout(showQuestion, 300);
+}
+
+/* display character action image when selecting an option */
+function showActionForOption(opt){
+  return;
+}
+
+/* prev and skip */
+function prevQuestion(){
+  if(state.currentQ<=0) return;
+  // remove last pick and step back
+  const last = state.picks.pop();
+  // adjust scores: we need to decrement according to mapping
+  const idx = last.qIndex;
+  const opt = last.option;
+  const reverse = {
+    0: ['active','calm','calm'],
+    1: ['calm','social'],
+    2: ['calm','social','calm'],
+    3: ['social','calm','calm'],
+    4: ['calm','active','active'],
+    5: ['calm','social','calm'],
+    6: ['social','calm','social'],
+    7: ['social','calm','active']
+  };
+  const optIndex = QUESTIONS[idx].options.indexOf(opt);
+  const cat = (reverse[idx] && reverse[idx][optIndex]) || 'calm';
+  if(cat==='active') state.scores.active = Math.max(0, state.scores.active-1);
+  if(cat==='calm') state.scores.calm = Math.max(0, state.scores.calm-1);
+  if(cat==='social') state.scores.social = Math.max(0, state.scores.social-1);
+
+  state.currentQ = idx;
+  showQuestion();
+}
+
+function skipQuestion(){
+  // record skip as neutral (calm)
+  state.picks.push({ qIndex: state.currentQ, option: '건너뜀' });
+  state.scores.calm++;
+  state.currentQ++;
+  showQuestion();
+}
+
+/* finish quiz and show result */
+function finishQuiz(){
+  el.screenQuiz.style.display = 'none';
+  el.screenResult.style.display = 'block';
+  document.body.style.backgroundImage = ''; // reset background to neutral
+
+  // determine main type
+  const s = state.scores;
+  let type = '';
+  if(s.active >= s.calm && s.active >= s.social) type = '열정형 (Active)';
+  else if(s.calm >= s.active && s.calm >= s.social) type = '평온형 (Calm)';
+  else type = '관계형 (Social)';
+
+  // build list of situations that made user choose things
+  const optionCounts = {};
+  for(const p of state.picks){
+    if(p.option === '건너뜀') continue;
+    optionCounts[p.option] = (optionCounts[p.option]||0) + 1;
+  }
+  const topOpts = Object.keys(optionCounts).sort((a,b)=>optionCounts[b]-optionCounts[a]).slice(0,4);
+
+  // Build descriptive result text (longer)
+  let desc = '';
+  if(type.startsWith('열정형')){
+    desc += `<p>🌞 <strong>${state.name}님은 에너지가 넘치고 도전하는 스타일</strong>이에요. 주로 활동적이고 직접 참여하면서 만족감을 느껴요. 새로운 일에 손을 먼저 내미는 편이라, 주변 사람들에게도 활력을 줍니다.</p>`;
+    desc += `<p>당신이 특히 행복해하는 순간: 주도적으로 무언가를 하거나, 목표를 향해 달성했을 때 큰 만족을 느낍니다. 팀 활동, 스포츠, 프로젝트 리더 역할 등이 잘 맞아요.</p>`;
+    desc += `<p>추천 활동: 단체 스포츠, 발표·토론, 자율 프로젝트, 봉사활동 리더.</p>`;
+  } else if(type.startsWith('평온형')){
+    desc += `<p>🍃 <strong>${state.name}님은 차분하고 내적인 안정감을 중시하는 타입</strong>이에요. 혼자만의 시간이나 규칙적인 루틴에서 편안함을 느끼고, 급박한 자극보다는 안정된 환경에서 성장합니다.</p>`;
+    desc += `<p>당신이 행복해하는 순간: 조용히 책을 읽거나, 혼자만의 루틴을 지킬 때, 안정적인 환경에서 집중할 때 편안함을 느낍니다.</p>`;
+    desc += `<p>추천 활동: 독서, 명상, 도서관 공부, 수공예·저널링.</p>`;
+  } else {
+    desc += `<p>🌸 <strong>${state.name}님은 사람들과의 관계에서 에너지를 얻는 타입</strong>이에요. 이야기하고 공감하는 과정에서 큰 위로와 즐거움을 느끼며, 주변 사람들과의 교류를 통해 활기를 얻습니다.</p>`;
+    desc += `<p>당신이 행복해하는 순간: 친구들과 웃고 떠들 때, 함께하는 소소한 활동에서 큰 만족을 느낍니다. 파티나 모임, 팀 활동 등에서 본연의 매력을 발휘하죠.</p>`;
+    desc += `<p>추천 활동: 친구 모임 조직, 동아리 활동, 봉사, 커뮤니티 참여.</p>`;
+  }
+
+  // add personalized top choices section
+  desc += `<hr style="margin:10px 0;">`;
+  desc += `<div style="font-weight:700; margin-bottom:6px;">당신이 고른 행동들(대표)</div>`;
+  if(topOpts.length===0) desc += `<div>별다른 선택이 기록되지 않았어요.</div>`;
+  else {
+    desc += `<ul>`;
+    topOpts.forEach(opt=>{
+      desc += `<li>${opt} — 이 행동이 당신의 '편안함/행복' 패턴을 보여줘요.</li>`;
+    });
+    desc += `</ul>`;
+  }
+
+  // small tips based on mixed scores
+  desc += `<hr style="margin:10px 0;">`;
+  desc += `<div style="font-weight:700; margin-bottom:6px;">간단한 팁</div>`;
+  if(type.startsWith('열정형')){
+    desc += `<p>💡 균형을 위해 가끔은 혼자만의 휴식 시간을 넣어보세요. 에너지는 소모되니까요.</p>`;
+  } else if(type.startsWith('평온형')){
+    desc += `<p>💡 소소한 사회적 활동(짧은 모임 등)에 가끔 참여해보면 스트레스 해소에 도움 됩니다.</p>`;
+  } else {
+    desc += `<p>💡 중요한 결정 순간엔 일단 혼자 생각해보는 시간을 10분이라도 가지면 더 균형 잡힌 선택을 할 수 있어요.</p>`;
+  }
+
+  // compose final html
+  const html = `
+    <div style="display:flex; gap:14px; align-items:flex-start;">
+      <div style="flex:1;">
+        <div style="font-size:1.05rem; color:#073b6b; font-weight:700; margin-bottom:6px;">${state.name} (${getCharName(state.charId)})</div>
+        <div style="color:#234;">${desc}</div>
+      </div>
+      <div style="width:240px; text-align:center; padding-left:12px;">
+        <div class="badge">유형: ${type}</div>
+        <div style="height:10px"></div>
+        <div style="font-size:0.95rem; color:#444; margin-top:8px;">점수</div>
+        <div style="margin-top:6px;">
+          <div style="font-size:0.9rem;">활동성: ${s.active}</div>
+          <div style="font-size:0.9rem;">평온성: ${s.calm}</div>
+          <div style="font-size:0.9rem;">사교성: ${s.social}</div>
+        </div>
+      </div>
+    </div>
+  `;
+  el.resultBlock.innerHTML = html;
+
+  // update right panel to show final happy action collage
+  el.rightMeta.textContent = `결과: ${type}`;
+  el.rightName.textContent = state.name;
+  // show small gallery of top actions if exist
+  if(topOpts.length>0){
+    const first = actionImages[topOpts[0]] || defaultGifForOption(topOpts[0]);
+    if(first){ el.rightAction.src = first; el.rightAction.style.opacity=1; }
+  }
+}
+
+/* utilities */
+function getCharName(id){
+  const c = CHARACTERS.find(x=>x.id===id);
+  return c? c.name : '미선택';
+}
+
+function updateRightPanel(){
+  // update name and char image
+  el.rightName.textContent = state.name || '이름 없음';
+  if(state.charId){
+    const c = CHARACTERS.find(x=>x.id===state.charId);
+    if(c) el.rightChar.src = c.file;
+    el.rightMeta.textContent = c? c.desc : '선택된 캐릭터';
+  } else {
+    el.rightChar.src = CHARACTERS[0].file;
+    el.rightMeta.textContent = '캐릭터를 선택해주세요';
+  }
+}
+
+/* restart */
+function restart(){
+  state = { name:'', charId:null, currentQ:0, picks:[], scores:{active:0,calm:0,social:0} };
+  el.inputName.value = '';
+  el.screenResult.style.display = 'none';
+  el.screenName.style.display = 'block';
+  document.body.style.backgroundImage = '';
+  el.rightAction.style.opacity = 0;
+  el.rightAction.src = '';
+  updateRightPanel();
+}
+
+/* random name helper */
+function randomizeName(){
+  const samples = ['김민사', '아마존','융프','이민족','박충무','노다산','최영교','강민교','송덕고'];
+  const pick = samples[Math.floor(Math.random()*samples.length)];
+  el.inputName.value = pick;
+}
+
+/* download summary text */
+function downloadSummary(){
+  let text = `민사인의 하루 테스트 결과\n이름: ${state.name}\n캐릭터: ${getCharName(state.charId)}\n\n선택 내역:\n`;
+  state.picks.forEach((p,i)=> text += `${i+1}. Q${p.qIndex+1} - ${p.option}\n`);
+  text += `\n점수: 활동성 ${state.scores.active}, 평온성 ${state.scores.calm}, 사교성 ${state.scores.social}\n\n(자세한 설명은 화면을 참고)`;
+  const blob = new Blob([text], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${state.name||'result'}_minsa_test.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+
+/* init */
+(function init(){
+  renderCharList();
+  updateRightPanel();
+})();
+</script>
+
+</body>
+</html>
